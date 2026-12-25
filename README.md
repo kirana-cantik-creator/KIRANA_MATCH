@@ -10,5 +10,7 @@ lalu Build APK. Atur `android:screenOrientation="portrait"`; uji tombol kembali.
 
 **Uji manual:** benda gelap tidak bisa diklik; 3 sama hilang; tray penuh = kalah; tiap item; tutup lalu Lanjutkan; mode pesawat.
 
-**Belum ada:** Supabase/online/multiplayer, Classic & Challenge, toko skin/avatar/tema, koleksi, achievement, misi,
-musik latar, IndexedDB, 150 jenis benda (baru 24).
+**Supabase:** jalankan `supabase-schema.sql` di SQL Editor, isi `config.js` (URL dan anon key).
+Skor leaderboard belum divalidasi server, jadi jangan dipakai untuk kompetisi berhadiah.
+
+**Belum ada:** 150 jenis benda (baru 40), tantangan teman/multiplayer, event online, validasi skor di server.
