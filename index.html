@@ -1,0 +1,109 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>KIRANA MATCH 3D</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e83e8c">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:"Trebuchet MS",system-ui,sans-serif;background:var(--bg,#ffd6ea);color:#4a1550;touch-action:manipulation;overscroll-behavior:none;user-select:none}
+#app{max-width:460px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 10px 16px;text-align:center}
+button{font:bold 15px inherit;border:0;border-radius:18px;padding:11px 14px;color:#fff;background:#e83e8c;box-shadow:0 4px 0 #9d1f5c}button:active{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.big{grid-column:span 2;background:#35b82e;box-shadow:0 4px 0 #1d7a19;font-size:22px}
+img.hero{width:100%;border-radius:24px}.bar{display:flex;justify-content:space-between;gap:6px;font-weight:bold;margin:6px 0;align-items:center}
+#board{position:relative;width:100%;aspect-ratio:14/16;background:#fff8;border-radius:22px}
+.t{position:absolute;width:14.28%;height:12.5%;padding:2px;border-radius:12px;background:#fff;box-shadow:0 5px 0 #b76aa8;transition:transform .12s}.t svg,.s svg{width:100%;height:100%}.t:disabled{opacity:1;filter:brightness(.55)}.hint{animation:h .5s infinite alternate;outline:4px solid #ffb300}@keyframes h{to{transform:scale(1.2)}}
+#tray{display:flex;gap:3px;background:#9c5a2e;padding:6px;border-radius:16px;margin:12px 0}.s{flex:1;aspect-ratio:1;background:#ffe9c7;border-radius:9px;min-width:0}
+.items{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.items button{padding:8px 0;font-size:12px}
+#pop{position:fixed;top:35%;left:0;right:0;font-size:42px;font-weight:900;color:#fff;text-shadow:0 3px 0 #e83e8c,0 0 12px #7b2cbf;pointer-events:none}
+</style></head><body><div id="app"></div><div id="pop"></div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const P=(d,f)=>`<path d="${d}" fill="${f}" stroke="#4a1550" stroke-width="2" stroke-linejoin="round"/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="#4a1550" stroke-width="2"/>`,
+face=C(19,24,2,'#4a1550')+C(29,24,2,'#4a1550')+P('M20 30q4 4 8 0','none'),animal=(ears,f)=>ears+C(24,27,17,f)+face;
+const ART=[
+C(17,27,13,'#f4323c')+C(31,27,13,'#f4323c')+P('M24 17q0-9 9-11q0 9-9 11','#4ac13a'),
+P('M8 12q6 24 34 22q-12 14-27 5T8 12','#ffd92e'),
+P('M7 15q17-10 34 0q-4 20-17 29Q11 35 7 15','#ff4d6d')+P('M15 12l9-7 9 7-9 4z','#38b000')+C(19,24,1,'#fff')+C(29,28,1,'#fff'),
+P('M4 17h40q-3 25-20 25T4 17','#38b000')+P('M9 17h30q-3 19-15 19T9 17','#ff5768')+C(19,24,2,'#222')+C(29,24,2,'#222'),
+C(24,26,17,'#ff9f1c')+P('M24 10q7-9 14-4q-7 9-14 4','#38b000'),
+[[16,16],[27,15],[35,19],[20,26],[30,27],[25,36]].map(a=>C(...a,7,'#8e44d6')).join(''),
+C(24,24,19,'#e0a061')+C(24,23,14,'#ff79b8')+C(24,24,5,'#fff'),
+P('M6 14q18-12 36 0L24 45z','#ffc43d')+C(18,18,4,'#d7263d')+C(30,18,4,'#d7263d')+C(24,30,4,'#d7263d'),
+P('M10 24h28l-5 19H15z','#4cc9f0')+P('M8 25q0-12 9-11q7-12 15 0q10-1 8 11z','#ffafcc')+C(24,8,4,'#e5383b'),
+P('M17 26l7 19 7-19z','#dda15e')+C(24,19,13,'#ff8fab'),
+P('M10 15l8-9h20v36H10z','#e8f7ff')+P('M10 23h28v11H10z','#3a86ff'),
+animal(C(10,12,7,'#9c6644')+C(38,12,7,'#9c6644'),'#b08055'),
+animal(P('M8 28L9 5l15 8 15-8 1 23','#ffb347'),'#ffc971'),
+animal(P('M13 24Q6 2 17 3q8 4 5 18M35 24Q42 2 31 3q-8 4-5 18','#ffd6e7'),'#fff'),
+animal(C(10,12,8,'#222')+C(38,12,8,'#222'),'#fff'),
+C(29,15,11,'#ffe135')+P('M6 26q10 2 18 0h18q-2 18-20 17Q8 42 6 26','#ffe135')+P('M37 14l10 3-10 5z','#fb8500')+C(31,13,2,'#222'),
+C(24,24,19,'#fff')+P('M24 15l9 7-4 10H19l-4-10z','#222'),
+P('M5 36V16l11 9 8-18 8 18 11-9v20z','#ffc300'),
+P('M24 4l6 13 14 2-10 10 3 15-13-7-13 7 3-15L4 19l14-2z','#ffe135'),
+P('M12 8h24l9 12-21 25L3 20z','#48e5e0'),
+P('M8 19h32v25H8z','#3a86ff')+P('M21 19h6v25h-6zM6 13h36v7H6z','#ffd60a')+P('M24 13Q8 0 14 13M24 13Q40 0 34 13','#ffd60a'),
+P('M5 32v-9l9-2 6-10h14l5 11 6 3v7z','#e5383b')+C(14,34,6,'#444')+C(35,34,6,'#444'),
+P('M24 43C-10 22 10-2 24 15C38-2 58 22 24 43','#ff4d94'),
+P('M5 25Q8 4 24 6t19 19z','#ff595e')+P('M20 25h8v18h-8z','#ffe8c2')
+];
+const svg=i=>`<svg viewBox="0 0 48 48">${ART[i]}</svg>`;
+const DEF={coin:200,level:1,stars:{},best:{},daily:'',streak:0,puzzle:'',items:{undo:3,hint:3,shuffle:2,magnet:1,slot:1},sound:1,vib:1,game:null};
+let S;try{S={...DEF,...JSON.parse(localStorage.kirana||'{}')}}catch(e){S={...DEF}}
+let G=null,hist=[],timer;
+const save=()=>{S.game=G&&!G.over?G:S.game;try{localStorage.kirana=JSON.stringify(S)}catch(e){}};
+let ac;function beep(f,d=.1){if(!S.sound)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+const mix=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const SHAPES=[()=>1,(x,y)=>Math.hypot(x-6,(y-7)*.85)<7,(x,y)=>Math.abs(x-6)<=y/2+1,(x,y)=>Math.abs(x-6)+Math.abs(y-7)<10,(x,y)=>x>1&&x<11,(x,y)=>((x-6)/6)**2+((y-5)/8)**2<1||Math.abs(x-6)<9-y/2&&y>5];
+const covered=(t,l)=>l.some(o=>o!==t&&o.z>t.z&&Math.abs(o.x-t.x)<2&&Math.abs(o.y-t.y)<2);
+// Jenis dibagikan mengikuti urutan pengambilan yang sah, jadi papan selalu bisa diselesaikan
+function assign(tiles,held,types,hard,r){let left=[...tiles],order=[];while(left.length){const f=left.filter(t=>!covered(t,left)),t=f[r()*f.length|0];order.push(t);left.splice(left.indexOf(t),1)}
+ const c={};held.forEach(k=>c[k]=(c[k]||0)+1);let seq=[];for(const k in c)for(let i=c[k];i<3;i++)seq.push(+k);
+ let tri=[];const n=(order.length-seq.length)/3;for(let i=0;i<n;i++){const k=types[i%types.length];tri.push([k,k,k])}mix(tri,r);
+ for(let i=0;i<tri.length;i+=hard?2:1){const b=tri.slice(i,i+(hard?2:1)).flat();seq.push(...(hard?mix(b,r):b))}
+ order.forEach((t,i)=>t.k=seq[i])}
+function build(n,seed){const r=rng(seed),need=3*Math.min(5+(n/7|0),36),shape=SHAPES[n<4?0:n%SHAPES.length],tiles=[];
+ for(let z=0;tiles.length<need;z++){const o=z%2,cells=[];for(let x=o;x<=12;x+=2)for(let y=o;y<=14;y+=2)if(shape(x,y))cells.push({x,y,z});
+  mix(cells,r).slice(0,Math.min(Math.ceil(cells.length*.6),need-tiles.length)).forEach(c=>tiles.push({...c,id:tiles.length}))}
+ assign(tiles,[],mix([...ART.keys()],r).slice(0,Math.min(4+(n/9|0),ART.length)),n>15,r);return tiles}
+const today=()=>new Date().toLocaleDateString('sv');
+const MODES={adv:'Adventure',time:'Time Attack',relax:'Relax',daily:'Daily Puzzle',end:'Endless'};
+function start(mode,n){if(!n)n=mode=='adv'?S.level:mode=='daily'?40:mode=='end'?1:12;
+ const seed=mode=='adv'?n*7919:mode=='daily'?+today().replace(/-/g,''):Date.now()%1e9;
+ G={mode,n,tiles:build(n,seed),tray:[],cap:7,score:0,combo:0,time:mode=='time'?180:0};hist=[];save();play()}
+function pop(t){$('#pop').textContent=t;clearTimeout(pop.t);pop.t=setTimeout(()=>$('#pop').textContent='',700)}
+function play(){location.hash='main';clearInterval(timer);if(G.mode=='time')timer=setInterval(()=>{if(!G||G.over||document.hidden||$('#paused'))return;G.time--;$('#tm').textContent=G.time+' dtk';save();if(G.time<=0)end(false)},1000);draw()}
+function draw(){const live=G.tiles.filter(t=>!t.gone);
+ app.innerHTML=`<div class="bar"><button onclick="pause()">Jeda</button><span>${MODES[G.mode]} ${G.n}<br>Skor ${G.score}</span><span id="tm">${G.mode=='time'?G.time+' dtk':''}</span><span>Koin ${S.coin}</span></div><div id="board">${live.map(t=>`<button class="t" data-i="${t.id}" ${covered(t,live)?'disabled':''} style="left:${t.x/14*100}%;top:${t.y/16*100}%;z-index:${t.z+1}">${svg(t.k)}</button>`).join('')}</div>
+ <div id="tray">${Array.from({length:G.cap},(_,i)=>`<div class="s">${G.tray[i]?svg(G.tray[i].k):''}</div>`).join('')}</div>
+ <div class="items">${[['undo','Undo'],['hint','Hint'],['shuffle','Acak'],['magnet','Magnet'],['slot','+Slot']].map(([k,l])=>`<button onclick="use('${k}')">${l}<br>${S.items[k]||'50 koin'}</button>`).join('')}</div>`;
+ $('#board').onclick=e=>{const b=e.target.closest('.t');if(b)pick(+b.dataset.i)}}
+function pick(id){const t=G.tiles[id],live=G.tiles.filter(x=>!x.gone);if(G.over||t.gone||covered(t,live)||G.tray.length>=G.cap)return;
+ t.gone=1;const last=G.tray.map(x=>x.k).lastIndexOf(t.k);G.tray.splice(last<0?G.tray.length:last+1,0,{id,k:t.k});hist.push(id);beep(520);if(S.vib)navigator.vibrate?.(15);check(t.k)}
+function check(k){const same=G.tray.filter(x=>x.k==k);
+ if(same.length>=3){G.tray=G.tray.filter(x=>x.k!=k);hist=[];G.combo++;G.score+=100*Math.min(G.combo,5);pop(['NICE!','GREAT!','AMAZING!','PERFECT!','COMBO!'][Math.min(G.combo,5)-1]);beep(880,.25)}else if(hist.length)G.combo=G.tray.filter(x=>x.k==k).length>1?G.combo:0;
+ draw();save();if(G.tiles.every(x=>x.gone)&&!G.tray.length)end(true);else if(G.tray.length>=G.cap)end(false)}
+function use(n){if(G.over)return;const live=G.tiles.filter(x=>!x.gone),free=live.filter(t=>!covered(t,live));
+ if(!S.items[n]&&S.coin<50)return pop('Koin kurang');
+ let ok=false,after;
+ if(n=='undo'){const id=hist[hist.length-1],i=G.tray.findIndex(x=>x.id===id);if(i>=0){hist.pop();G.tray.splice(i,1);G.tiles[id].gone=0;ok=true}}
+ if(n=='slot'&&G.cap==7){G.cap=8;ok=true}
+ if(n=='shuffle'&&live.length){assign(live,G.tray.map(x=>x.k),[...new Set(live.map(t=>t.k))],G.n>15,Math.random);ok=true}
+ if(n=='hint'){const c=k=>G.tray.filter(x=>x.k==k).length*10+free.filter(x=>x.k==k).length,t=free.sort((a,b)=>c(b.k)-c(a.k))[0];if(t){ok=true;after=()=>$(`[data-i="${t.id}"]`).classList.add('hint')}}
+ if(n=='magnet'){const k=G.tray[0]?.k??free[0]?.k,m=live.filter(t=>t.k==k).slice(0,3-G.tray.filter(x=>x.k==k).length);if(m.length){m.forEach(t=>{t.gone=1;G.tray.push({id:t.id,k})});ok=true;after=()=>check(k)}}
+ if(!ok)return pop('Belum bisa');
+ S.items[n]?S.items[n]--:S.coin-=50;draw();save();after&&after()}
+function end(win){if(G.over)return;G.over=1;S.game=null;clearInterval(timer);let msg='Tray penuh atau waktu habis.';
+ if(win){const bonus=G.time*5;G.score+=bonus;const star=G.score>=G.tiles.length/3*200?3:G.score>=G.tiles.length/3*150?2:1;let coin=20+star*5;
+  if(G.mode=='daily'){if(S.puzzle==today())coin=0;S.puzzle=today()}
+  if(G.mode=='adv'){if(S.stars[G.n])coin=5;S.stars[G.n]=Math.max(star,S.stars[G.n]||0);S.level=Math.max(S.level,Math.min(G.n+1,500))}
+  S.coin+=coin;msg=`${'★'.repeat(star)}<br>Hadiah ${coin} koin`;beep(1200,.6)}else beep(150,.5);
+ const rec=G.score>(S.best[G.mode]||0);if(rec)S.best[G.mode]=G.score;save();const g=G;
+ app.innerHTML=`<img class="hero" src="assets/images/icon-art.jpg" style="max-width:220px"><h1>${win?'Level Selesai!':'Game Over'}</h1><h3>${msg}<br>Skor ${g.score}${rec?' (rekor baru!)':''}</h3><div class="grid"><button class="big" id="nx">${win?'Lanjut':'Coba lagi'}</button><button class="big" onclick="home()">Menu utama</button></div>`;
+ $('#nx').onclick=()=>start(g.mode,win&&(g.mode=='adv'||g.mode=='end')?Math.min(g.n+1,500):g.n)}
+function pause(){app.innerHTML=`<h1 id="paused">Jeda</h1><div class="grid"><button class="big" onclick="draw()">Lanjutkan</button><button class="big" onclick="home()">Menu utama</button></div>`}
+function home(){clearInterval(timer);G=null;const d=S.daily!=today();
+ app.innerHTML=`<img class="hero" src="assets/images/home.jpg" alt="Kirana Match 3D"><div class="bar"><span>Level ${S.level}/500</span><span>Koin ${S.coin}</span></div><progress value="${S.level}" max="500" style="width:100%"></progress>
+ <div class="grid">${S.game?'<button class="big" onclick="G=S.game;hist=[];play()">Lanjutkan permainan</button>':''}<button class="big" onclick="start('adv')">PLAY</button>${Object.entries(MODES).map(([k,v])=>`<button onclick="${k=='adv'?'map()':`start('${k}')`}">${v}</button>`).join('')}<button onclick="daily()" ${d?'':'disabled'}>Hadiah harian</button><button onclick="toggle('sound')">Suara ${S.sound?'ON':'OFF'}</button><button onclick="toggle('vib')">Getar ${S.vib?'ON':'OFF'}</button></div><p>Petunjuk: ambil benda yang terang. Tiga yang sama akan hilang. Jangan sampai tray penuh.</p><small>KIRANA CANTIK</small>`}
+function map(p=(S.level-1)/30|0){location.hash='main';app.innerHTML=`<h2>Peta level</h2><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${Array.from({length:30},(_,i)=>p*30+i+1).filter(n=>n<=500).map(n=>`<button ${n>S.level?'disabled':''} onclick="start('adv',${n})">${n}<br><small>${'★'.repeat(S.stars[n]||0)||'-'}</small></button>`).join('')}</div><div class="bar"><button onclick="map(${Math.max(p-1,0)})">Sebelumnya</button><button onclick="home()">Menu</button><button onclick="map(${Math.min(p+1,16)})">Berikutnya</button></div>`}
+function daily(){if(S.daily==today())return;const y=new Date(Date.now()-864e5).toLocaleDateString('sv');S.streak=S.daily==y?S.streak%7+1:1;S.daily=today();S.coin+=S.streak*20;save();home();pop('+'+S.streak*20+' koin')}
+function toggle(k){S[k]=S[k]?0:1;save();home()}
+onhashchange=()=>{if(!location.hash)home()};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('service-worker.js');
+home();
+</script></body></html>
